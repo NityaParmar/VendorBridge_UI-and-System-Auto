@@ -10,15 +10,18 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
+    "pg": "^8.21.0",
     "typescript": "^6.0.3"
   },
-  "exports":{
-    "./client":"./src/index.ts"
+  "exports": {
+    "./client": "./src/index.ts"
   },
   "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/pg": "^8.20.0",
     "dotenv": "^17.4.2",
-    "prisma": "^7.8.0",
-    "@repo/typescript-config":"workspace:*"
+    "prisma": "^7.8.0"
   }
 }
