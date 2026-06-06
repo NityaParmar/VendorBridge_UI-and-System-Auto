@@ -1,20 +1,35 @@
 {
-  "name": "-VendorBridge",
-  "private": true,
+  "name": "vendorbridge-erp",
+  "version": "1.0.0",
+  "description": "VendorBridge - Procurement ERP System Automation Module",
+  "main": "index.js",
   "scripts": {
-    "build": "turbo run build",
-    "dev": "turbo run dev",
-    "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types"
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:validate": "prisma validate",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.9.0",
+    "dotenv": "^16.4.7",
+    "nodemailer": "^6.9.16",
+    "pdfkit": "^0.16.0",
+    "pg": "^8.13.1",
+    "uuid": "^11.1.0"
   },
   "devDependencies": {
-    "prettier": "^3.7.4",
-    "turbo": "^2.9.16",
-    "typescript": "5.9.2"
+    "nodemon": "^3.1.9",
+    "prisma": "^6.9.0"
   },
-  "packageManager": "pnpm@9.0.0",
-  "engines": {
-    "node": ">=18"
-  }
+  "keywords": [
+    "erp",
+    "procurement",
+    "vendor-management",
+    "purchase-orders",
+    "quotations"
+  ],
+  "author": "",
+  "license": "ISC"
 }
