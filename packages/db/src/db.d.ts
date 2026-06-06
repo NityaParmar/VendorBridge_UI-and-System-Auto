@@ -1,0 +1,2 @@
+export declare const clients: import("./generated/prisma/internal/class").PrismaClient<"info" | "query" | "warn" | "error", import("./generated/prisma/internal/prismaNamespace").GlobalOmitConfig | undefined, import("@prisma/client/runtime/library").DefaultArgs>;
+//# sourceMappingURL=db.d.ts.map
