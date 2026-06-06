@@ -1,7 +1,7 @@
 import { FileText, Download, Printer, Mail, Calculator, CheckCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 
 export default function PoAndInvoice({ purchaseOrders, invoices, setInvoices, showToast }) {
     
@@ -56,7 +56,7 @@ export default function PoAndInvoice({ purchaseOrders, invoices, setInvoices, sh
         doc.text(inv.vendorName, 14, 65);
         
         // Table
-        doc.autoTable({
+        autoTable(doc, {
             startY: 75,
             head: [['Description', 'Amount', 'Tax (10%)', 'Total']],
             body: [

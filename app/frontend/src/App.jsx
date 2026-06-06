@@ -24,14 +24,20 @@ function App() {
   useState(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser) {
-        // If they already have a role set in our local state, keep it. 
-        // Otherwise default to vendor (in a real app, this comes from Firestore)
-        setUser(prev => ({
-          uid: currentUser.uid,
-          email: currentUser.email,
-          name: currentUser.displayName || 'Vendor User',
-          role: prev?.role || 'vendor' 
-        }));
+        setUser(prev => {
+          let userRole = prev?.role || 'vendor';
+          // Hardcode admin role for specific email across sessions
+          if (currentUser.email === 'nityaparmar1707@gmail.com') {
+              userRole = 'admin';
+          }
+
+          return {
+            uid: currentUser.uid,
+            email: currentUser.email,
+            name: currentUser.displayName || (userRole === 'admin' ? 'Nitya Parmar' : 'Vendor User'),
+            role: userRole 
+          };
+        });
       } else {
         setUser(null);
       }
