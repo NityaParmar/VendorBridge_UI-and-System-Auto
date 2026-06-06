@@ -1,27 +1,80 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, UserCircle, KeyRound, Mail, ArrowRight, Building2, Github } from 'lucide-react';
+import { ShieldCheck, UserCircle, KeyRound, Mail, ArrowRight, Building2 } from 'lucide-react';
+import { auth, googleProvider, githubProvider } from '../firebase';
+import { 
+    signInWithPopup, 
+    createUserWithEmailAndPassword, 
+    signInWithEmailAndPassword,
+    updateProfile 
+} from 'firebase/auth';
 
 export default function AuthLayout({ onLogin }) {
     const [isLogin, setIsLogin] = useState(true);
     const [role, setRole] = useState('admin'); // 'admin' or 'vendor'
+    const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        // Mock authentication - any credentials work
-        onLogin({ email, role, name: role === 'admin' ? 'Nitya Parmar' : 'Vendor User' });
+    const handleFirebaseLogin = async (userCredential) => {
+        const user = userCredential.user;
+        onLogin({
+            uid: user.uid,
+            email: user.email,
+            name: user.displayName || name || 'Vendor User',
+            role: role
+        });
     };
 
-    const handleOAuthLogin = (provider) => {
-        const mockEmail = provider === 'google' ? 'user@gmail.com' : 'user@github.com';
-        onLogin({ email: mockEmail, role, name: role === 'admin' ? 'Nitya Parmar' : 'Vendor User' });
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+
+        try {
+            if (isLogin) {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                await handleFirebaseLogin(userCredential);
+            } else {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(userCredential.user, { displayName: name });
+                await handleFirebaseLogin(userCredential);
+            }
+        } catch (err) {
+            console.error(err);
+            // Make error messages more user friendly
+            if (err.code === 'auth/email-already-in-use') setError('This email is already registered.');
+            else if (err.code === 'auth/invalid-credential') setError('Invalid email or password.');
+            else if (err.code === 'auth/weak-password') setError('Password should be at least 6 characters.');
+            else setError(err.message.replace('Firebase: ', ''));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleOAuthLogin = async (providerType) => {
+        setError('');
+        setLoading(true);
+        const provider = providerType === 'google' ? googleProvider : githubProvider;
+        
+        try {
+            const userCredential = await signInWithPopup(auth, provider);
+            await handleFirebaseLogin(userCredential);
+        } catch (err) {
+            console.error(err);
+            // Handle popup closed by user gracefully
+            if (err.code !== 'auth/popup-closed-by-user') {
+                setError(err.message.replace('Firebase: ', ''));
+            }
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
         <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4 relative overflow-hidden">
-            {/* Background Decorations */}
             <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-600/20 blur-[120px]"></div>
             <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-purple-600/20 blur-[120px]"></div>
 
@@ -29,9 +82,8 @@ export default function AuthLayout({ onLogin }) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
-                className="w-full max-w-md"
+                className="w-full max-w-md relative z-10"
             >
-                {/* Logo Area */}
                 <div className="text-center mb-8">
                     <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/30 mb-4">
                         <span className="text-3xl font-black text-white">V</span>
@@ -76,18 +128,26 @@ export default function AuthLayout({ onLogin }) {
                             <h2 className="text-2xl font-bold text-white mb-2">
                                 {isLogin ? 'Welcome back' : 'Create an account'}
                             </h2>
-                            <p className="text-gray-400 text-sm mb-6">
-                                {isLogin 
-                                    ? `Please enter your details to sign in as an ${role === 'admin' ? 'Administrator' : 'External Vendor'}.` 
-                                    : 'Fill in the form below to get started.'}
-                            </p>
+                            
+                            {error && (
+                                <div className="bg-red-500/10 border border-red-500/50 text-red-400 p-3 rounded-xl text-sm font-medium">
+                                    {error}
+                                </div>
+                            )}
 
                             {!isLogin && (
                                 <div className="space-y-1.5">
                                     <label className="text-sm font-semibold text-gray-300">Full Name</label>
                                     <div className="relative">
                                         <UserCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" size={18} />
-                                        <input type="text" required placeholder="John Doe" className="w-full bg-gray-900/50 border border-gray-700 text-white rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-500" />
+                                        <input 
+                                            type="text" 
+                                            required 
+                                            value={name}
+                                            onChange={(e) => setName(e.target.value)}
+                                            placeholder="John Doe" 
+                                            className="w-full bg-gray-900/50 border border-gray-700 text-white rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-500" 
+                                        />
                                     </div>
                                 </div>
                             )}
@@ -124,10 +184,11 @@ export default function AuthLayout({ onLogin }) {
 
                             <button 
                                 type="submit" 
-                                className={`w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all mt-6 shadow-lg hover:shadow-xl
+                                disabled={loading}
+                                className={`w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all mt-6 shadow-lg hover:shadow-xl disabled:opacity-50
                                     ${role === 'admin' ? 'bg-blue-600 hover:bg-blue-500 shadow-blue-600/30 text-white' : 'bg-purple-600 hover:bg-purple-500 shadow-purple-600/30 text-white'}`}
                             >
-                                {isLogin ? 'Sign In' : 'Create Account'} <ArrowRight size={18} />
+                                {loading ? 'Processing...' : (isLogin ? 'Sign In' : 'Create Account')} <ArrowRight size={18} />
                             </button>
                         </motion.form>
                     </AnimatePresence>
@@ -145,8 +206,10 @@ export default function AuthLayout({ onLogin }) {
                     {/* OAuth Buttons */}
                     <div className="mt-6 grid grid-cols-2 gap-4">
                         <button 
+                            type="button"
+                            disabled={loading}
                             onClick={() => handleOAuthLogin('google')}
-                            className="flex items-center justify-center gap-2 py-3 bg-gray-900 hover:bg-black border border-gray-700 hover:border-gray-600 text-white rounded-xl font-semibold transition-all shadow-sm"
+                            className="flex items-center justify-center gap-2 py-3 bg-gray-900 hover:bg-black border border-gray-700 hover:border-gray-600 text-white rounded-xl font-semibold transition-all shadow-sm disabled:opacity-50"
                         >
                             <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -157,10 +220,14 @@ export default function AuthLayout({ onLogin }) {
                             Google
                         </button>
                         <button 
+                            type="button"
+                            disabled={loading}
                             onClick={() => handleOAuthLogin('github')}
-                            className="flex items-center justify-center gap-2 py-3 bg-gray-900 hover:bg-black border border-gray-700 hover:border-gray-600 text-white rounded-xl font-semibold transition-all shadow-sm"
+                            className="flex items-center justify-center gap-2 py-3 bg-gray-900 hover:bg-black border border-gray-700 hover:border-gray-600 text-white rounded-xl font-semibold transition-all shadow-sm disabled:opacity-50"
                         >
-                            <Github className="w-5 h-5" />
+                            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+                            </svg>
                             GitHub
                         </button>
                     </div>
@@ -169,7 +236,7 @@ export default function AuthLayout({ onLogin }) {
                         <p className="text-gray-400 text-sm">
                             {isLogin ? "Don't have an account?" : "Already have an account?"}
                             <button 
-                                onClick={() => setIsLogin(!isLogin)}
+                                onClick={() => { setIsLogin(!isLogin); setError(''); }}
                                 className={`ml-2 font-bold hover:underline ${role === 'admin' ? 'text-blue-400' : 'text-purple-400'}`}
                             >
                                 {isLogin ? 'Sign up' : 'Sign in'}

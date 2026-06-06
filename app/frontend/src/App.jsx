@@ -11,11 +11,34 @@ import PoAndInvoice from './components/PoAndInvoice';
 import ActivityLogs from './components/ActivityLogs';
 import ReportsAnalytics from './components/ReportsAnalytics';
 
+import { auth } from './firebase';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import AuthLayout from './components/AuthLayout';
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [user, setUser] = useState(null); // { email, role, name }
+  const [user, setUser] = useState(null); // { uid, email, role, name }
+  const [authLoading, setAuthLoading] = useState(true);
+
+  // --- FIREBASE AUTH LISTENER ---
+  useState(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        // If they already have a role set in our local state, keep it. 
+        // Otherwise default to vendor (in a real app, this comes from Firestore)
+        setUser(prev => ({
+          uid: currentUser.uid,
+          email: currentUser.email,
+          name: currentUser.displayName || 'Vendor User',
+          role: prev?.role || 'vendor' 
+        }));
+      } else {
+        setUser(null);
+      }
+      setAuthLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   // --- GLOBAL STATE (MOCK DATA) ---
   const [vendors, setVendors] = useState([
@@ -107,13 +130,28 @@ function App() {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+        await signOut(auth);
+        setUser(null);
+    } catch (error) {
+        console.error("Error signing out:", error);
+    }
+  };
+
+  if (authLoading) {
+    return <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+    </div>;
+  }
+
   if (!user) {
     return <AuthLayout onLogin={setUser} />;
   }
 
   return (
     <div className="flex min-h-screen bg-gray-50 relative font-sans text-gray-900">
-      <Sidebar setActiveTab={setActiveTab} activeTab={activeTab} userRole={user.role} onLogout={() => setUser(null)} />
+      <Sidebar setActiveTab={setActiveTab} activeTab={activeTab} userRole={user.role} onLogout={handleLogout} />
 
       <div className="ml-64 flex-1 overflow-x-hidden">
         <AnimatePresence mode="wait">
