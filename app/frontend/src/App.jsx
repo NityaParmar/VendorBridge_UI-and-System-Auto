@@ -68,7 +68,8 @@ function App() {
 
   const [purchaseOrders, setPurchaseOrders] = useState([
     { id: 'PO-4091', vendorName: 'Steelcase', total: 15000, date: '2026-06-01' },
-    { id: 'PO-4092', vendorName: 'Dell Technologies', total: 125000, date: '2026-06-02' }
+    { id: 'PO-4092', vendorName: 'Dell Technologies', total: 125000, date: '2026-06-02' },
+    { id: 'PO-4093', vendorName: 'TechCorp Solutions', total: 42500, date: '2026-06-06' }
   ]);
 
   const [invoices, setInvoices] = useState([

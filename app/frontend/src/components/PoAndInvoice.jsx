@@ -28,11 +28,7 @@ export default function PoAndInvoice({ purchaseOrders, invoices, setInvoices, sh
         showToast(`Successfully generated ${newInvoice.id}`);
     };
 
-    const handlePrint = () => {
-        window.print();
-    };
-
-    const handleDownloadPDF = (inv) => {
+    const createInvoiceDocument = (inv) => {
         const doc = new jsPDF();
         
         // Header
@@ -77,6 +73,20 @@ export default function PoAndInvoice({ purchaseOrders, invoices, setInvoices, sh
         doc.setTextColor(150);
         doc.text("Thank you for your business. Generated via VendorBridge ERP.", 14, 280);
 
+        return doc;
+    };
+
+    const handlePrint = (inv) => {
+        const doc = createInvoiceDocument(inv);
+        doc.autoPrint();
+        const blob = doc.output('blob');
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        showToast(`Opening print dialog for ${inv.id}`);
+    };
+
+    const handleDownloadPDF = (inv) => {
+        const doc = createInvoiceDocument(inv);
         doc.save(`${inv.id}.pdf`);
         showToast(`Downloaded ${inv.id}.pdf`);
     };
@@ -126,7 +136,7 @@ export default function PoAndInvoice({ purchaseOrders, invoices, setInvoices, sh
                                         <button onClick={() => handleGenerateInvoice(po)} className="flex-1 bg-gray-900 hover:bg-black text-white py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-md">
                                             <Calculator size={16} /> Generate Invoice
                                         </button>
-                                        <button onClick={handlePrint} className="px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl flex items-center justify-center transition-colors">
+                                        <button onClick={() => showToast('Cannot print a PO without an invoice. Generate invoice first.')} className="px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl flex items-center justify-center transition-colors">
                                             <Printer size={18} />
                                         </button>
                                     </div>
@@ -171,7 +181,7 @@ export default function PoAndInvoice({ purchaseOrders, invoices, setInvoices, sh
                                         <button onClick={() => handleDownloadPDF(inv)} className="bg-white border border-gray-200 hover:border-gray-300 text-gray-700 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">
                                             <Download size={16} /> PDF
                                         </button>
-                                        <button onClick={handlePrint} className="bg-white border border-gray-200 hover:border-gray-300 text-gray-700 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">
+                                        <button onClick={() => handlePrint(inv)} className="bg-white border border-gray-200 hover:border-gray-300 text-gray-700 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">
                                             <Printer size={16} /> Print
                                         </button>
                                         <button onClick={() => handleEmail(inv)} className="bg-blue-50 text-blue-700 hover:bg-blue-100 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">
