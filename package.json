@@ -2,6 +2,11 @@
   "name": "vendorbridge-erp",
   "version": "1.0.0",
   "description": "VendorBridge - Procurement ERP System Automation Module",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
@@ -12,7 +17,6 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "@prisma/client": "^6.9.0",
     "dotenv": "^16.4.7",
     "nodemailer": "^6.9.16",
     "pdfkit": "^0.16.0",
@@ -20,8 +24,7 @@
     "uuid": "^11.1.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.9",
-    "prisma": "^6.9.0"
+    "nodemon": "^3.1.9"
   },
   "keywords": [
     "erp",
